@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interativo: Circuitos Temporizadores 555</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+   
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            max-width: 700px;
+            margin: auto;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .pin-diagram {
+            position: relative;
+            width: 150px;
+            height: 300px;
+            background-color: #1e293b; /* slate-800 */
+            border-radius: 10px;
+            margin: 20px auto;
+            border: 2px solid #475569; /* slate-600 */
+        }
+        .pin {
+            position: absolute;
+            width: 50px;
+            height: 25px;
+            background-color: #94a3b8; /* slate-400 */
+            color: #1e293b; /* slate-800 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .pin:hover {
+            background-color: #0d9488; /* teal-600 */
+            color: white;
+            transform: scale(1.1);
+        }
+        .pin-left { left: -50px; border-radius: 5px 0 0 5px; }
+        .pin-right { right: -50px; border-radius: 0 5px 5px 0; }
+        .pin-notch {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 12px;
+            background-color: #1e293b; /* slate-800 */
+            border-radius: 0 0 50% 50%;
+            border: 2px solid #475569; /* slate-600 */
+            border-top: none;
+        }
+        .pin-tooltip {
+            visibility: hidden;
+            width: 160px;
+            background-color: #334155; /* slate-700 */
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .pin:hover .pin-tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        .tooltip-left { right: 110%; top: 50%; transform: translateY(-50%); }
+        .tooltip-right { left: 110%; top: 50%; transform: translateY(-50%); }
+    </style>
+</head>
+<body class="text-slate-700">
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <!-- Secção: Pinagem do CI 555 -->
+        <section id="pinout" class="py-16 mb-16">
+             <h2 class="text-3xl font-bold text-center text-slate-800 mb-2">Anatomia do CI 555</h2>
+             <p class="text-center text-slate-600 mb-8 max-w-2xl mx-auto">O CI 555 padrão possui 8 pinos, cada um com uma função específica. Passe o rato sobre os pinos para descobrir o que cada um faz.</p>
+             <div class="pin-diagram">
+                <div class="pin-notch"></div>
+                <div class="pin pin-left" style="top: 20px;">1
+                    <span class="pin-tooltip tooltip-left"><strong>GND:</strong> Terra (0V)</span>
+                </div>
+                <div class="pin pin-left" style="top: 70px;">2
+                    <span class="pin-tooltip tooltip-left"><strong>TRIGGER:</strong> Inicia a temporização</span>
+                </div>
+                <div class="pin pin-left" style="top: 120px;">3
+                    <span class="pin-tooltip tooltip-left"><strong>OUTPUT:</strong> Saída do pulso</span>
+                </div>
+                 <div class="pin pin-left" style="top: 170px;">4
+                    <span class="pin-tooltip tooltip-left"><strong>RESET:</strong> Reinicia o CI</span>
+                </div>
+                <div class="pin pin-right" style="top: 20px;">8
+                     <span class="pin-tooltip tooltip-right"><strong>VCC:</strong> Alimentação (+5V a +15V)</span>
+                </div>
+                <div class="pin pin-right" style="top: 70px;">7
+                     <span class="pin-tooltip tooltip-right"><strong>DISCHARGE:</strong> Descarrega o capacitor</span>
+                </div>
+                <div class="pin pin-right" style="top: 120px;">6
+                     <span class="pin-tooltip tooltip-right"><strong>THRESHOLD:</strong> Finaliza a temporização</span>
+                </div>
+                <div class="pin pin-right" style="top: 170px;">5
+                     <span class="pin-tooltip tooltip-right"><strong>CONTROL:</strong> Controla a tensão de limiar</span>
+                </div>
+             </div>
+        </section>
+
+        <!-- Secção: Monoestável -->
+        <section id="monoestavel" class="py-16 bg-white rounded-2xl shadow-lg mb-16 scroll-mt-20">
+            <div class="px-6 md:px-12">
+                <h2 class="text-3xl font-bold text-center text-slate-800 mb-2">Modo Monoestável</h2>
+                <p class="text-center text-slate-600 mb-12 max-w-2xl mx-auto">Nesta configuração, o 555 gera um único pulso de saída com duração controlada em resposta a um pulso de gatilho. Ideal para temporizadores de "uma só vez".</p>
+                <div class="text-center bg-slate-100 p-4 rounded-lg mb-8">
+                    <p class="text-lg font-medium">Fórmula da Duração do Pulso:</p>
+                    <p class="text-2xl font-bold text-teal-600 tracking-wider">T = 1.1 &times; R &times; C</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-4">Aplicações Práticas</h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Debounce de Botões:</strong> Ignora múltiplos pressionamentos rápidos, gerando um único pulso limpo.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Temporizadores de Atraso:</strong> Aciona um evento (como acender uma luz) por um tempo fixo após ser ativado.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Gerador de Pulso Fixo:</strong> Cria um pulso de largura precisa para outros circuitos.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="bg-slate-100 p-4 rounded-xl border">
+                         <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">Forma de Onda Típica</h3>
+                         <div class="chart-container">
+                            <canvas id="monoChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Secção: Astável -->
+        <section id="astavel" class="py-16 mb-16 scroll-mt-20">
+            <div class="px-6 md:px-12">
+                <h2 class="text-3xl font-bold text-center text-slate-800 mb-2">Modo Astável</h2>
+                <p class="text-center text-slate-600 mb-12 max-w-2xl mx-auto">No modo astável, o 555 funciona como um oscilador, gerando uma onda quadrada contínua. Não precisa de gatilho para operar.</p>
+                <div class="text-center bg-slate-100 p-4 rounded-lg mb-8">
+                    <p class="text-lg font-medium">Fórmulas Principais:</p>
+                    <p class="text-xl font-bold text-teal-600 tracking-wider">f = 1.44 / ((R<sub>A</sub> + 2R<sub>B</sub>) &times; C)</p>
+                     <p class="text-sm text-slate-500">(Frequência)</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="bg-slate-100 p-4 rounded-xl border order-last md:order-first">
+                        <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">Forma de Onda Típica</h3>
+                        <div class="chart-container">
+                            <canvas id="astableChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-4">Aplicações Práticas</h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Pisca-piscas (LEDs):</strong> A aplicação mais clássica, fazendo um LED acender e apagar.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Geradores de Tom:</strong> Produz um som audível quando a saída é conectada a um altifalante.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-teal-500 font-bold mr-2 mt-1">&#10003;</span>
+                                <span><strong>Gerador de Clock:</strong> Fornece um sinal de relógio para circuitos digitais simples.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Secção: Calculadora -->
+        <section id="calculadora" class="py-16 bg-white rounded-2xl shadow-lg mb-16 scroll-mt-20">
+            <div class="px-6 md:px-12">
+                <h2 class="text-3xl font-bold text-center text-slate-800 mb-2">Calculadora Interativa 555</h2>
+                
+                
+                <div class="text-center mb-8">
+                    <div class="inline-flex rounded-md shadow-sm">
+                        <button id="btnMonoCalc" class="px-4 py-2 text-sm font-medium text-white bg-teal-600 border border-teal-600 rounded-l-lg hover:bg-teal-700 focus:z-10 focus:ring-2 focus:ring-teal-500">
+                            Monoestável
+                        </button>
+                        <button id="btnAstaCalc" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-r-lg hover:bg-slate-100 focus:z-10 focus:ring-2 focus:ring-teal-500">
+                            Astável
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Calculadora Monoestável -->
+                <div id="monoCalculator">
+                    <div class="grid md:grid-cols-2 gap-8 items-center">
+                        <div class="space-y-4">
+                            <div>
+                                <label for="monoR" class="block text-sm font-medium text-slate-700">Resistor R (kΩ)</label>
+                                <input type="range" id="monoR" min="1" max="1000" value="100" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-right font-mono" id="monoRValue">100 kΩ</div>
+                            </div>
+                            <div>
+                                <label for="monoC" class="block text-sm font-medium text-slate-700">Capacitor C (µF)</label>
+                                <input type="range" id="monoC" min="1" max="1000" value="10" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-right font-mono" id="monoCValue">10 µF</div>
+                            </div>
+                        </div>
+                        <div class="bg-teal-50 p-6 rounded-xl text-center">
+                             <h4 class="text-lg font-semibold text-teal-800">Duração do Pulso (T)</h4>
+                             <p id="monoResult" class="text-4xl font-bold text-teal-600">1.10 s</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Calculadora Astável -->
+                <div id="astaCalculator" class="hidden">
+                    <div class="grid md:grid-cols-2 gap-8 items-center">
+                        <div class="space-y-4">
+                             <div>
+                                <label for="astaRA" class="block text-sm font-medium text-slate-700">Resistor R<sub>A</sub> (kΩ)</label>
+                                <input type="range" id="astaRA" min="1" max="1000" value="10" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-right font-mono" id="astaRAValue">10 kΩ</div>
+                            </div>
+                             <div>
+                                <label for="astaRB" class="block text-sm font-medium text-slate-700">Resistor R<sub>B</sub> (kΩ)</label>
+                                <input type="range" id="astaRB" min="1" max="1000" value="100" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-right font-mono" id="astaRBValue">100 kΩ</div>
+                            </div>
+                             <div>
+                                <label for="astaC" class="block text-sm font-medium text-slate-700">Capacitor C (µF)</label>
+                                <input type="range" id="astaC" min="1" max="1000" value="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-right font-mono" id="astaCValue">1 µF</div>
+                            </div>
+                        </div>
+                        <div class="bg-teal-50 p-6 rounded-xl text-center space-y-4">
+                             <div>
+                                 <h4 class="text-lg font-semibold text-teal-800">Frequência (f)</h4>
+                                 <p id="astaFreqResult" class="text-3xl font-bold text-teal-600">6.86 Hz</p>
+                             </div>
+                             <div>
+                                 <h4 class="text-lg font-semibold text-teal-800">Ciclo de Trabalho (D)</h4>
+                                 <p id="astaDutyResult" class="text-3xl font-bold text-teal-600">52.38 %</p>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+       
+
+    </main>
+    
+    <footer class="bg-slate-800 text-slate-300 py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 CI 555 Interativo. Uma ferramenta de aprendizagem.</p>
+        </div>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let monoChartInstance, astableChartInstance;
+
+        const chartDefaultOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 1.5,
+                    ticks: {
+                       callback: function(value) {
+                           if (value === 0) return 'LOW';
+                           if (value === 1) return 'HIGH';
+                           return null;
+                       }
+                    },
+                    grid: {
+                        color: 'rgba(203, 213, 225, 0.5)'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Tempo'
+                    },
+                     grid: {
+                        display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                },
+                tooltip: {
+                    enabled: false
+                }
+            },
+            elements: {
+                point: {
+                    radius: 0
+                }
+            }
+        };
+
+        function createMonoChart(pulseWidth = 1.1) {
+            const ctx = document.getElementById('monoChart').getContext('2d');
+            const totalTime = Math.max(2, pulseWidth * 1.5);
+            const data = {
+                labels: Array.from({length: 100}, (_, i) => (totalTime / 99 * i).toFixed(2)),
+                datasets: [
+                {
+                    label: 'Gatilho (Trigger)',
+                    data: [1, 0, 0, 1, ...Array(96).fill(1)],
+                    borderColor: '#f59e0b', // amber-500
+                    borderDash: [5, 5],
+                    fill: false,
+                    stepped: true,
+                },
+                {
+                    label: 'Saída (Output)',
+                    data: Array.from({length: 100}, (_, i) => {
+                       const currentTime = totalTime / 99 * i;
+                       const triggerTime = totalTime / 99 * 1.5;
+                       return currentTime > triggerTime && currentTime < (triggerTime + pulseWidth) ? 1 : 0;
+                    }),
+                    borderColor: '#10b981', // emerald-500
+                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                    fill: 'origin',
+                    stepped: true,
+                }]
+            };
+
+            if(monoChartInstance) monoChartInstance.destroy();
+            monoChartInstance = new Chart(ctx, { type: 'line', data, options: chartDefaultOptions });
+        }
+
+        function createAstableChart(freq = 1, duty = 50) {
+            const ctx = document.getElementById('astableChart').getContext('2d');
+            const period = 1 / freq;
+            const timeHigh = period * (duty / 100);
+            const totalTime = period * 3; // Mostrar 3 ciclos
+
+            const data = {
+                labels: Array.from({length: 100}, (_, i) => (totalTime / 99 * i).toFixed(3)),
+                datasets: [{
+                    label: 'Saída (Output)',
+                    data: Array.from({length: 100}, (_, i) => {
+                        const currentTime = totalTime / 99 * i;
+                        const cycleTime = currentTime % period;
+                        return cycleTime < timeHigh ? 1 : 0;
+                    }),
+                    borderColor: '#10b981', // emerald-500
+                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                    fill: 'origin',
+                    stepped: true
+                }]
+            };
+            
+            if (astableChartInstance) astableChartInstance.destroy();
+            astableChartInstance = new Chart(ctx, { type: 'line', data, options: chartDefaultOptions });
+        }
+        
+        createMonoChart();
+        createAstableChart();
+
+        // Lógica da calculadora
+        const btnMonoCalc = document.getElementById('btnMonoCalc');
+        const btnAstaCalc = document.getElementById('btnAstaCalc');
+        const monoCalculator = document.getElementById('monoCalculator');
+        const astaCalculator = document.getElementById('astaCalculator');
+
+        btnMonoCalc.addEventListener('click', () => {
+            monoCalculator.classList.remove('hidden');
+            astaCalculator.classList.add('hidden');
+            btnMonoCalc.classList.add('bg-teal-600', 'text-white');
+            btnMonoCalc.classList.remove('bg-white', 'text-slate-700');
+            btnAstaCalc.classList.add('bg-white', 'text-slate-700');
+            btnAstaCalc.classList.remove('bg-teal-600', 'text-white');
+        });
+
+        btnAstaCalc.addEventListener('click', () => {
+            astaCalculator.classList.remove('hidden');
+            monoCalculator.classList.add('hidden');
+            btnAstaCalc.classList.add('bg-teal-600', 'text-white');
+            btnAstaCalc.classList.remove('bg-white', 'text-slate-700');
+            btnMonoCalc.classList.add('bg-white', 'text-slate-700');
+            btnMonoCalc.classList.remove('bg-teal-600', 'text-white');
+        });
+
+        // Entradas da calculadora monoestável
+        const monoR = document.getElementById('monoR');
+        const monoC = document.getElementById('monoC');
+        const monoRValue = document.getElementById('monoRValue');
+        const monoCValue = document.getElementById('monoCValue');
+        const monoResult = document.getElementById('monoResult');
+
+        function updateMono() {
+            const r = parseFloat(monoR.value) * 1000;
+            const c = parseFloat(monoC.value) / 1000000;
+            const t = 1.1 * r * c;
+            monoRValue.textContent = `${monoR.value} kΩ`;
+            monoCValue.textContent = `${monoC.value} µF`;
+            monoResult.textContent = `${t.toFixed(2)} s`;
+            createMonoChart(t);
+        }
+        monoR.addEventListener('input', updateMono);
+        monoC.addEventListener('input', updateMono);
+        
+        // Entradas da calculadora astável
+        const astaRA = document.getElementById('astaRA');
+        const astaRB = document.getElementById('astaRB');
+        const astaC = document.getElementById('astaC');
+        const astaRAValue = document.getElementById('astaRAValue');
+        const astaRBValue = document.getElementById('astaRBValue');
+        const astaCValue = document.getElementById('astaCValue');
+        const astaFreqResult = document.getElementById('astaFreqResult');
+        const astaDutyResult = document.getElementById('astaDutyResult');
+
+        function updateAsta() {
+            const ra = parseFloat(astaRA.value) * 1000;
+            const rb = parseFloat(astaRB.value) * 1000;
+            const c = parseFloat(astaC.value) / 1000000;
+            
+            if (ra + 2*rb === 0 || c === 0) return;
+
+            const freq = 1.44 / ((ra + 2 * rb) * c);
+            const duty = ((ra + rb) / (ra + 2 * rb)) * 100;
+
+            astaRAValue.textContent = `${astaRA.value} kΩ`;
+            astaRBValue.textContent = `${astaRB.value} kΩ`;
+            astaCValue.textContent = `${astaC.value} µF`;
+            astaFreqResult.textContent = `${freq.toFixed(2)} Hz`;
+            astaDutyResult.textContent = `${duty.toFixed(2)} %`;
+            createAstableChart(freq, duty);
+        }
+        astaRA.addEventListener('input', updateAsta);
+        astaRB.addEventListener('input', updateAsta);
+        astaC.addEventListener('input', updateAsta);
+
+        // Inicializar calculadoras
+        updateMono();
+        updateAsta();
+    });
+    </script>
+</body>
+</html>
